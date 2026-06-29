@@ -19,6 +19,13 @@ const initialState = {
   alarmActivations: 0,
   connectedPort: null,
   demoMode: true,
+  threatLevel: 'LOW',
+  personCount: 0,
+  confidence: 0.0,
+  lastImagePath: '',
+  lastAlertTime: 'N/A',
+  falseAlarmCount: 0,
+  humanDetectionCount: 0,
 };
 
 function stateReducer(state, action) {
@@ -41,6 +48,10 @@ export function SecurityProvider({ children }) {
   const socketRef = useRef(null);
   const alertIdRef = useRef(0);
 
+  const [decisionLog, setDecisionLog] = useState([]);
+  const [sqliteAnalytics, setSqliteAnalytics] = useState(null);
+  const [dailyReport, setDailyReport] = useState(null);
+
   // Motion history for charts (last 20 ticks)
   const [motionHistory, setMotionHistory] = useState(
     Array.from({ length: 20 }, (_, i) => ({
@@ -50,12 +61,47 @@ export function SecurityProvider({ children }) {
     }))
   );
 
+  const fetchDecisionLog = async () => {
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/decision-log`);
+      const data = await res.json();
+      setDecisionLog(data.logs || []);
+    } catch (err) {
+      console.error("Failed to fetch decision log:", err);
+    }
+  };
+
+  const fetchSqliteAnalytics = async () => {
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/sqlite-analytics`);
+      const data = await res.json();
+      setSqliteAnalytics(data);
+    } catch (err) {
+      console.error("Failed to fetch SQLite analytics:", err);
+    }
+  };
+
+  const fetchDailyReport = async () => {
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/daily-report`);
+      const data = await res.json();
+      setDailyReport(data);
+    } catch (err) {
+      console.error("Failed to fetch daily report:", err);
+    }
+  };
+
   // Connect to backend Socket.IO
   useEffect(() => {
     const socket = io(BACKEND_URL, { transports: ['websocket', 'polling'] });
     socketRef.current = socket;
 
-    socket.on('connect', () => setConnected(true));
+    socket.on('connect', () => {
+      setConnected(true);
+      fetchDecisionLog();
+      fetchSqliteAnalytics();
+      fetchDailyReport();
+    });
     socket.on('disconnect', () => setConnected(false));
 
     socket.on('state', (data) => {
@@ -70,6 +116,11 @@ export function SecurityProvider({ children }) {
         }];
         return next;
       });
+
+      // Refetch database logs and analytics
+      fetchDecisionLog();
+      fetchSqliteAnalytics();
+      fetchDailyReport();
     });
 
     socket.on('events', (evts) => setEvents(evts));
@@ -83,6 +134,11 @@ export function SecurityProvider({ children }) {
         setAlerts(prev => prev.filter(a => a.id !== id));
       }, 6000);
     });
+
+    // Initial load
+    fetchDecisionLog();
+    fetchSqliteAnalytics();
+    fetchDailyReport();
 
     return () => socket.disconnect();
   }, []);
@@ -122,6 +178,12 @@ export function SecurityProvider({ children }) {
       dismissAlert,
       motionHistory,
       socket: socketRef.current,
+      decisionLog,
+      sqliteAnalytics,
+      dailyReport,
+      fetchDecisionLog,
+      fetchSqliteAnalytics,
+      fetchDailyReport,
     }}>
       {children}
     </SecurityContext.Provider>

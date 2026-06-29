@@ -1,0 +1,40 @@
+# Node dependencies
+node_modules/
+package-lock.json
+npm-debug.log*
+
+# Python caches and binaries
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Environment secrets (CRITICAL)
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+
+# Local Databases
+database/*.db
+database/*.db-journal
+
+# Captured Surveillance Images
+captured_images/
+captured_images/*
+!captured_images/.gitkeep
+
+# Large AI Model weights
+*.pt
+
+# IDE / system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

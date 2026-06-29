@@ -1,6 +1,7 @@
 import SystemOverviewCards from './SystemOverviewCards.jsx';
 import AuthCard from './AuthCard.jsx';
 import MetricsCard from './MetricsCard.jsx';
+import AiSecurityPanel from './AiSecurityPanel.jsx';
 import AnalyticsCharts from './AnalyticsCharts.jsx';
 import FloorMap from './FloorMap.jsx';
 import RealtimeAlerts from './RealtimeAlerts.jsx';
@@ -18,16 +19,19 @@ export default function Dashboard() {
         <MetricsCard />
       </div>
 
-      {/* Row 3 – Charts */}
+      {/* Row 3 – AI Video Capture & Intelligence Diagnostics */}
+      <AiSecurityPanel />
+
+      {/* Row 4 – Charts */}
       <AnalyticsCharts />
 
-      {/* Row 4 – Floor Map + Alerts */}
+      {/* Row 5 – Floor Map + Alerts */}
       <div style={{ display:'grid', gridTemplateColumns:'1.2fr 1fr', gap:16 }}>
         <FloorMap />
         <RealtimeAlerts />
       </div>
 
-      {/* Row 5 – Recent Event Logs */}
+      {/* Row 6 – Recent Event Logs */}
       <EventLogsTable compact limit={8} />
     </div>
   );

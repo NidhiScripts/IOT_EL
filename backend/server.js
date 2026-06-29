@@ -12,6 +12,7 @@ const ArduinoReader = require('./serialReader');
 const eventsRouter = require('./routes/events');
 const { eventStore } = require('./routes/events');
 
+const path = require('path');
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -20,7 +21,55 @@ const io = new Server(server, {
 
 app.use(cors());
 app.use(express.json());
+app.use('/captured_images', express.static(path.join(__dirname, '../captured_images')));
 app.use('/api', eventsRouter);
+
+// ─── Python Integration Endpoints ─────────────────────────────────────────────
+app.post('/api/update', (req, res) => {
+  const { state, event } = req.body;
+  if (state) {
+    systemState = { ...systemState, ...state };
+    broadcastState();
+  }
+  if (event) {
+    addEvent(event.type);
+  }
+  res.json({ success: true });
+});
+
+app.get('/api/sqlite-analytics', async (req, res) => {
+  try {
+    const response = await fetch('http://localhost:5001/api/analytics');
+    if (!response.ok) throw new Error('Python API returned error');
+    const data = await response.json();
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch analytics from Python service' });
+  }
+});
+
+app.get('/api/decision-log', async (req, res) => {
+  try {
+    const limit = req.query.limit || 30;
+    const response = await fetch(`http://localhost:5001/api/logs?limit=${limit}`);
+    if (!response.ok) throw new Error('Python API returned error');
+    const data = await response.json();
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch logs from Python service' });
+  }
+});
+
+app.get('/api/daily-report', async (req, res) => {
+  try {
+    const response = await fetch('http://localhost:5001/api/daily-report');
+    if (!response.ok) throw new Error('Python API returned error');
+    const data = await response.json();
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch daily report from Python service' });
+  }
+});
 
 // ─── Shared state ────────────────────────────────────────────────────────────
 let systemState = {
@@ -195,7 +244,10 @@ function startDemoMode() {
 const PORT = process.env.PORT || 3001;
 server.listen(PORT, () => {
   console.log(`[Server] SecureSense backend running on http://localhost:${PORT}`);
-  if (process.env.DEMO_MODE === 'true') {
+  if (process.env.PYTHON_INTEGRATION === 'true') {
+    console.log('[Server] PYTHON_INTEGRATION=true – bypassing local serial and simulator. Waiting for telemetry from Python.');
+    systemState.demoMode = (process.env.DEMO_MODE === 'true');
+  } else if (process.env.DEMO_MODE === 'true') {
     console.log('[Server] DEMO_MODE=true – skipping serial, using simulated data');
     startDemoMode();
   } else {
